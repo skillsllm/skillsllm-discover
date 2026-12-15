@@ -21,3 +21,17 @@ Discover returns up to three relevant options with catalog and repository links.
 ## Public beta
 
 The skill sends generic search terms to `https://discover.skillsllm.com`. No API key or SSH tunnel is required. Keep credentials, private source code, and project details out of queries. The API limits requests to 30 per minute per IP, with a small burst allowance, and returns HTTP 429 when the limit is exceeded.
+
+## Link to SkillsLLM and attribute scan results
+
+Try a catalog search:
+
+```sh
+curl -fsS 'https://discover.skillsllm.com/api/v1/search?q=postgresql%20mcp&limit=3'
+```
+
+For each result in the `skills` array, use `skillsllmUrl` to link to its SkillsLLM listing. Use `repoUrl` for a separate link to the upstream repository.
+
+If you display `securityStatus`, attribute it to **SkillsLLM catalog scan** and include the date from `lastSecurityCheck` when available. A `PASSED` result describes the catalog checks at that date. A `PENDING` status indicates that the scan is still pending.
+
+Example listing link: [MCP Toolbox on SkillsLLM](https://skillsllm.com/skill/mcp-toolbox).
