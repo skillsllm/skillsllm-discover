@@ -35,3 +35,16 @@ For each result in the `skills` array, use `skillsllmUrl` to link to its SkillsL
 If you display `securityStatus`, attribute it to **SkillsLLM catalog scan** and include the date from `lastSecurityCheck` when available. A `PASSED` result describes the catalog checks at that date. A `PENDING` status indicates that the scan is still pending.
 
 Example listing link: [MCP Toolbox on SkillsLLM](https://skillsllm.com/skill/mcp-toolbox).
+
+## Private MCP pilot
+
+Run `npm ci --ignore-scripts`, `npm test`, and `npm start` with Node.js 22 or later.
+The Streamable HTTP endpoint listens at `http://127.0.0.1:4099/mcp` and expects
+the Discover REST service at `http://127.0.0.1:4098`.
+
+- `search` takes a keyword query, an optional category slug, and up to ten results.
+- `fetch` takes the listing ID from search and returns the public listing and attributed scan metadata.
+
+Connect a local MCP client or use an SSH tunnel for private testing. The pilot
+accepts local Host headers, rejects browser Origin headers and batched requests,
+and limits request size and concurrent requests. The catalog calls have a three-second timeout.
