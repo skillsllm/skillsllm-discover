@@ -41,6 +41,13 @@ test("MCP searches and fetches listings, rejecting invalid input and HTTP reques
   const { tools } = await client.listTools();
   assert.deepEqual(tools.map((tool) => tool.name), ["search", "fetch"]);
   assert.ok(tools.every((tool) => tool.annotations.readOnlyHint));
+  for (const tool of tools) {
+    for (const [key, schema] of Object.entries(tool.inputSchema.properties)) {
+      assert.ok(schema.description?.trim(), tool.name + "." + key + " needs a description");
+    }
+  }
+  const manifest = JSON.parse(await readFile(new URL("./server.json", import.meta.url), "utf8"));
+  assert.equal(client.getServerVersion().version, manifest.version);
   const search = await client.callTool({ name: "search", arguments: { query: "postgresql mcp" } });
   assert.deepEqual(JSON.parse(search.content[0].text).results, [
     { id: fixture.slug, title: fixture.name, url: fixture.skillsllmUrl },
@@ -52,7 +59,7 @@ test("MCP searches and fetches listings, rejecting invalid input and HTTP reques
   assert.equal(missing.isError, true);
   const invalid = await client.callTool({ name: "fetch", arguments: { id: "../healthz" } });
   assert.equal(invalid.isError, true);
-  await client.ping();
+  assert.deepEqual(await client.ping(), {});
   assert.deepEqual(calls, [["search"], ["fetch"], ["fetch"]]);
   const headers = { "Content-Type": "application/json" };
   assert.equal((await fetch(url)).status, 405);
@@ -62,7 +69,7 @@ test("MCP searches and fetches listings, rejecting invalid input and HTTP reques
 
 test("UTC totals survive restart and concurrent calls without storing inputs", async (t) => {
   const dir = await mkdtemp(join(tmpdir(), "mcp-counts-"));
-  t.after(() => rm(dir, { recursive: true }));
+  t.after(() => rm(dir, { recursive: true, maxRetries: 3 }));
   const count = dailyCounter(dir);
   const day = new Date("2026-12-16T23:59:59Z");
   await Promise.all(Array.from({ length: 8 }, () => count("search", day)));

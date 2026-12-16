@@ -90,11 +90,20 @@ export function createMcpHttpServer(discoverOrigin = "http://127.0.0.1:4098", co
         return res.writeHead(400).end();
       }
 
-      server = new McpServer({ name: "skillsllm-discover", version: "0.1.0" });
+      server = new McpServer({ name: "skillsllm-discover", version: "0.1.1" });
       server.registerTool("search", {
         description: "Search the public SkillsLLM catalog. Cite the SkillsLLM listing URL.",
-        inputSchema: { query: z.string().trim().min(1).max(120), category: slug.optional(),
-          limit: z.number().int().min(1).max(10).default(3) },
+        inputSchema: {
+          query: z.string().trim().min(1).max(120).describe(
+            "Public keywords for the task or technology, e.g. 'postgresql mcp'. Use 1-120 characters. Omit secrets and private project details."
+          ),
+          category: slug.optional().describe(
+            "Exact SkillsLLM category slug, e.g. 'mcp-servers'. Omit to search across all categories."
+          ),
+          limit: z.number().int().min(1).max(10).default(3).describe(
+            "Maximum number of results to return, from 1 to 10. Defaults to 3."
+          ),
+        },
         annotations: { readOnlyHint: true, openWorldHint: false },
       }, async ({ query, category, limit }) => {
         count?.("search");
@@ -112,7 +121,9 @@ export function createMcpHttpServer(discoverOrigin = "http://127.0.0.1:4098", co
       });
       server.registerTool("fetch", {
         description: "Read a SkillsLLM listing by the ID returned by search. An attributed scan is historical.",
-        inputSchema: { id: slug },
+        inputSchema: {
+          id: slug.describe("Exact listing ID returned by search, e.g. 'mcp-toolbox'. Use the slug, not a URL."),
+        },
         annotations: { readOnlyHint: true, openWorldHint: false },
       }, async ({ id }) => {
         count?.("fetch");

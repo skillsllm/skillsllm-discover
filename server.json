@@ -3,7 +3,14 @@
   "name": "io.github.skillsllm/discover",
   "title": "SkillsLLM Discover",
   "description": "Find AI agent skills and MCP servers with GitHub stars, dated scan results and SkillsLLM links.",
-  "version": "0.1.0",
+  "version": "0.1.1",
+  "icons": [
+    {
+      "src": "https://raw.githubusercontent.com/skillsllm/skillsllm-discover/main/icon.jpg",
+      "mimeType": "image/jpeg",
+      "sizes": ["1254x1254"]
+    }
+  ],
   "websiteUrl": "https://skillsllm.com",
   "repository": {
     "url": "https://github.com/skillsllm/skillsllm-discover",
