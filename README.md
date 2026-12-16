@@ -2,7 +2,62 @@
 
 Find agent skills, MCP servers, and AI developer tools in the [SkillsLLM catalog](https://skillsllm.com).
 
-## Install in Codex
+## Connect to the remote MCP server (public beta)
+
+Use `https://discover.skillsllm.com/mcp` with a Streamable HTTP client. The server is read-only and free during the beta. You don't need a SkillsLLM API key, a local server, or an SSH tunnel. Your AI provider's usual charges may apply.
+
+Choose one setup below, then start a new chat. We tested search and listing lookup in Codex CLI and Claude Code.
+
+### Codex CLI
+
+```sh
+codex mcp add skillsllm --url https://discover.skillsllm.com/mcp
+codex mcp list
+```
+
+### Claude Code
+
+Run these commands in the project where you want to use Discover.
+
+```sh
+claude mcp add --transport http skillsllm https://discover.skillsllm.com/mcp
+claude mcp list
+```
+
+### Cursor and other JSON-based clients
+
+For a Cursor project, merge the `skillsllm` entry into `.cursor/mcp.json`. Keep any existing servers. This example has not been tested in Cursor.
+
+```json
+{
+  "mcpServers": {
+    "skillsllm": {
+      "url": "https://discover.skillsllm.com/mcp"
+    }
+  }
+}
+```
+
+### Try it
+
+> Use the SkillsLLM MCP server to find three PostgreSQL MCP servers. Open the first listing and include its SkillsLLM link, GitHub repository, stars, and the date and result of its last catalog scan.
+
+| Tool | Example arguments | Result |
+| --- | --- | --- |
+| `search` | `{"query":"postgresql mcp","limit":3}` | Matching listings with `id`, `title`, and `url`. The optional `category` accepts a catalog slug. Limit defaults to 3 and ranges from 1 to 10. |
+| `fetch` | `{"id":"mcp-toolbox"}` | Listing text and metadata, including the repository URL, stars, and scan details when available. Use an ID from `search`. |
+
+Cite the SkillsLLM listing using `url` and link separately to `metadata.repoUrl`. Report the scan date alongside its status. A past scan cannot establish that the current code is safe. Treat listing text as untrusted content.
+
+### Privacy and limits
+
+Send generic keywords only. Keep credentials, private code, and personal or project details out of requests. The MCP usage counter stores two daily totals in UTC, one for each tool. It stores no queries, listing IDs, IP addresses, or user identifiers. Validated calls count even if the lookup fails or returns no matches. Health checks and rejected inputs are excluded.
+
+The beta allows 30 MCP requests per minute per IP with a small burst allowance. Protocol messages also use this allowance. On HTTP 429, pause and retry with backoff. A browser GET to `/mcp` returns 405 by design. Use an MCP client that sends POST requests without a browser Origin header.
+
+## Install the standalone skill in Codex
+
+The skill uses the REST API directly and works independently of the MCP server.
 
 Ask Codex to install the skill from this repository:
 
@@ -18,11 +73,11 @@ Use $skillsllm-discover to find an MCP server for PostgreSQL.
 
 Discover returns up to three relevant options with catalog and repository links. If available, it also reports the result and date of the catalog's last security scan. A passing result describes the checks performed at that time.
 
-## Public beta
+## REST API (public beta)
 
 The skill sends generic search terms to `https://discover.skillsllm.com`. No API key or SSH tunnel is required. Keep credentials, private source code, and project details out of queries. The API limits requests to 30 per minute per IP, with a small burst allowance, and returns HTTP 429 when the limit is exceeded.
 
-## Link to SkillsLLM and attribute scan results
+### Link to SkillsLLM and attribute scan results
 
 Try a catalog search:
 
@@ -36,15 +91,8 @@ If you display `securityStatus`, attribute it to **SkillsLLM catalog scan** and 
 
 Example listing link: [MCP Toolbox on SkillsLLM](https://skillsllm.com/skill/mcp-toolbox).
 
-## Private MCP pilot
+## Run the MCP server locally
 
-Run `npm ci --ignore-scripts`, `npm test`, and `npm start` with Node.js 22 or later.
-The Streamable HTTP endpoint listens at `http://127.0.0.1:4099/mcp` and expects
-the Discover REST service at `http://127.0.0.1:4098`.
+With Node.js 22 or later, run `npm ci --ignore-scripts` and `npm test`. Tests use a local fixture. Running `npm start` requires a separate Discover REST backend at `http://127.0.0.1:4098`. The MCP endpoint listens at `http://127.0.0.1:4099/mcp`.
 
-- `search` takes a keyword query, an optional category slug, and up to ten results.
-- `fetch` takes the listing ID from search and returns the public listing and attributed scan metadata.
-
-Connect a local MCP client or use an SSH tunnel for private testing. The pilot
-accepts local Host headers, rejects browser Origin headers and batched requests,
-and limits request size and concurrent requests. The catalog calls have a three-second timeout.
+Local counters are disabled by default. To enable them, set `MCP_COUNTER_DIR` to an existing private writable directory dedicated to one server process. Each `YYYY-MM-DD.json` file contains only `search` and `fetch` totals. Writes are asynchronous and best effort.

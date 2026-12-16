@@ -1,3 +1,5 @@
+import { readFile, rename, writeFile } from "node:fs/promises";
+import { join } from "node:path";
 import { createServer } from "node:http";
 import { pathToFileURL } from "node:url";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
@@ -12,7 +14,36 @@ const listing = z.object({
   lastSecurityCheck: z.string().nullable(),
 });
 
-export function createMcpHttpServer(discoverOrigin = "http://127.0.0.1:4098") {
+// One writer per directory. Do not wait for metrics on the response path.
+export function dailyCounter(directory) {
+  let pending = Promise.resolve();
+  let warned = false;
+  return (tool, now = new Date()) => {
+    const file = join(directory, now.toISOString().slice(0, 10) + ".json");
+    pending = pending.then(async () => {
+      let counts = { search: 0, fetch: 0 };
+      try {
+        const { search, fetch } = JSON.parse(await readFile(file, "utf8"));
+        if (![search, fetch].every(n => Number.isSafeInteger(n) && n >= 0)) {
+          throw new Error("Invalid counters");
+        }
+        counts = { search, fetch };
+      } catch (err) {
+        if (err.code !== "ENOENT") throw err;
+      }
+      counts[tool]++;
+      await writeFile(file + ".tmp", JSON.stringify(counts) + "\n", { mode: 0o600 });
+      await rename(file + ".tmp", file);
+      warned = false;
+    }).catch(() => {
+      if (!warned) console.error("MCP daily counters unavailable");
+      warned = true;
+    });
+    return pending;
+  };
+}
+
+export function createMcpHttpServer(discoverOrigin = "http://127.0.0.1:4098", count) {
   let active = 0;
 
   async function readDiscover(path, schema) {
@@ -66,6 +97,7 @@ export function createMcpHttpServer(discoverOrigin = "http://127.0.0.1:4098") {
           limit: z.number().int().min(1).max(10).default(3) },
         annotations: { readOnlyHint: true, openWorldHint: false },
       }, async ({ query, category, limit }) => {
+        count?.("search");
         const params = new URLSearchParams({ q: query, limit: String(limit) });
         if (category) params.set("category", category);
         try {
@@ -83,6 +115,7 @@ export function createMcpHttpServer(discoverOrigin = "http://127.0.0.1:4098") {
         inputSchema: { id: slug },
         annotations: { readOnlyHint: true, openWorldHint: false },
       }, async ({ id }) => {
+        count?.("fetch");
         try {
           const data = await readDiscover("/api/v1/skills/" + encodeURIComponent(id), z.object({ skill: listing }));
           if (!data) return error("Listing not found.");
@@ -115,5 +148,6 @@ export function createMcpHttpServer(discoverOrigin = "http://127.0.0.1:4098") {
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  createMcpHttpServer().listen(4099, "127.0.0.1");
+  const dir = process.env.MCP_COUNTER_DIR;
+  createMcpHttpServer(undefined, dir ? dailyCounter(dir) : undefined).listen(4099, "127.0.0.1");
 }
