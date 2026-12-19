@@ -51,7 +51,13 @@ Cite the SkillsLLM listing using `url` and link separately to `metadata.repoUrl`
 
 ### Privacy and limits
 
-Send generic keywords only. Keep credentials, private code, and personal or project details out of requests. The MCP usage counter stores two daily totals in UTC, one for each tool. It stores no queries, listing IDs, IP addresses, or user identifiers. Validated calls count even if the lookup fails or returns no matches. Health checks and rejected inputs are excluded.
+Send generic keywords only. Keep credentials, private code, and personal or project details out of requests.
+
+The SkillsLLM-hosted MCP server counts `search` and `fetch` calls per UTC day. Validated calls count even if the lookup fails or returns no matches. Health checks and rejected inputs are excluded.
+
+We also group requests by type, client family and likely automation. Client classifications rely on the reported User-Agent and may be inaccurate. These are request counts. We do not estimate unique users.
+
+Usage statistics exclude queries, listing IDs, IP addresses, full User-Agent strings and user identifiers. We use IP addresses separately for rate limiting. Administrators receive aggregate reports via Telegram. See the [SkillsLLM Privacy Policy](https://skillsllm.com/privacy#discover-mcp) for retention details.
 
 The beta allows 30 MCP requests per minute per IP with a small burst allowance. Protocol messages also use this allowance. On HTTP 429, pause and retry with backoff. A browser GET to `/mcp` returns 405 by design. Use an MCP client that sends POST requests without a browser Origin header.
 
